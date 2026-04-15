@@ -1,1 +1,237 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HECHARR™ Cola</title>
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;600;700&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://js.stripe.com/v3/"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{font-family:'Barlow',sans-serif;background:#060610;color:#f0f0f5;-webkit-font-smoothing:antialiased}
+img{max-width:100%;display:block}
+:root{--red:#E8222E;--grey:#888;--border:rgba(255,255,255,.1);--surface:#111120}
 
+nav{position:fixed;top:0;left:0;right:0;z-index:100;height:60px;display:flex;align-items:center;justify-content:space-between;padding:0 32px;background:rgba(6,6,16,.9);backdrop-filter:blur(16px);border-bottom:1px solid var(--border)}
+.logo{font-family:'Oswald',sans-serif;font-size:26px;font-weight:700;letter-spacing:4px;cursor:pointer}
+.logo span{color:var(--red)}
+.cart-btn{position:relative;cursor:pointer;width:40px;height:40px;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,.06);border-radius:50%;border:1px solid var(--border);transition:.2s}
+.cart-btn:hover{background:var(--red);border-color:var(--red)}
+.cart-btn svg{stroke:#ccc}
+.badge{position:absolute;top:-4px;right:-4px;width:18px;height:18px;background:var(--red);color:#fff;border-radius:50%;font-size:10px;font-weight:700;display:none;align-items:center;justify-content:center;border:2px solid #060610}
+
+.hero{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:80px 32px 60px;position:relative;overflow:hidden}
+.hero::before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse at 60% 40%,rgba(27,58,140,.2),transparent 60%)}
+.hero-inner{display:grid;grid-template-columns:1fr 1fr;gap:48px;max-width:1000px;width:100%;align-items:center}
+.hero h1{font-family:'Oswald',sans-serif;font-size:clamp(48px,7vw,84px);font-weight:700;line-height:.95;letter-spacing:2px;text-transform:uppercase}
+.hero h1 em{font-style:normal;color:var(--red);display:block}
+.hero p{color:var(--grey);font-size:16px;line-height:1.7;margin:20px 0 28px;max-width:400px}
+.cta{display:inline-block;padding:14px 36px;background:var(--red);color:#fff;border:none;border-radius:50px;font-size:13px;font-weight:700;letter-spacing:2px;text-transform:uppercase;cursor:pointer;text-decoration:none;transition:.3s;font-family:inherit}
+.cta:hover{transform:scale(1.04);box-shadow:0 0 30px rgba(232,34,46,.35)}
+.hero-img img{max-height:480px;margin:0 auto;filter:drop-shadow(0 20px 50px rgba(0,0,0,.5));animation:bob 3.5s ease-in-out infinite;border-radius:10px}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-12px)}}
+
+.products{padding:80px 32px;max-width:1000px;margin:0 auto}
+.products h2{font-family:'Oswald',sans-serif;font-size:36px;letter-spacing:3px;text-align:center;text-transform:uppercase;margin-bottom:48px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:24px}
+.card{background:var(--surface);border-radius:14px;overflow:hidden;border:1px solid var(--border);transition:.35s}
+.card:hover{transform:translateY(-6px);border-color:var(--red);box-shadow:0 20px 50px rgba(0,0,0,.4)}
+.card-img{height:260px;display:flex;align-items:center;justify-content:center;padding:20px;background:linear-gradient(160deg,#0c0c1a,#161630)}
+.card-img img{max-height:100%;object-fit:contain;filter:drop-shadow(0 8px 20px rgba(0,0,0,.4));transition:.4s}
+.card:hover .card-img img{transform:scale(1.06)}
+.card-body{padding:22px}
+.card-name{font-family:'Oswald',sans-serif;font-size:22px;letter-spacing:1px;text-transform:uppercase;margin-bottom:6px}
+.card-desc{font-size:13px;color:var(--grey);line-height:1.5;margin-bottom:16px}
+.card-foot{display:flex;align-items:center;justify-content:space-between}
+.price{font-family:'Oswald',sans-serif;font-size:28px}
+.price sub{font-size:11px;color:var(--grey);font-family:'Barlow',sans-serif;vertical-align:baseline}
+.btn-add{padding:10px 24px;background:var(--red);color:#fff;border:none;border-radius:50px;font-size:11px;font-weight:700;cursor:pointer;letter-spacing:2px;text-transform:uppercase;transition:.2s;font-family:inherit}
+.btn-add:hover{background:#ff3a47}
+
+footer{text-align:center;padding:40px 32px;border-top:1px solid var(--border);margin-top:60px;color:var(--grey);font-size:12px}
+
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:200;opacity:0;pointer-events:none;transition:.3s;backdrop-filter:blur(4px)}
+.overlay.open{opacity:1;pointer-events:auto}
+.drawer{position:fixed;top:0;right:0;bottom:0;width:380px;max-width:92vw;background:#0a0a14;z-index:201;transform:translateX(100%);transition:transform .3s ease;display:flex;flex-direction:column;border-left:1px solid var(--border)}
+.drawer.open{transform:translateX(0)}
+.drawer-head{padding:18px 20px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;background:var(--surface)}
+.drawer-head h3{font-family:'Oswald',sans-serif;font-size:20px;letter-spacing:3px}
+.xb{width:32px;height:32px;background:rgba(255,255,255,.06);border:1px solid var(--border);border-radius:50%;color:#fff;font-size:14px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:.2s}
+.xb:hover{background:var(--red);border-color:var(--red)}
+.drawer-body{flex:1;overflow-y:auto;padding:16px 20px}
+.empty{text-align:center;padding:50px 0;color:var(--grey)}
+.ci{display:flex;gap:12px;padding:14px 0;border-bottom:1px solid var(--border);align-items:center}
+.ci-thumb{width:48px;height:48px;border-radius:8px;object-fit:cover;border:1px solid var(--border);flex-shrink:0;background:var(--surface)}
+.ci-name{font-weight:700;font-size:13px}
+.ci-price{color:var(--red);font-weight:700;font-size:13px}
+.ci-qty{display:flex;align-items:center;gap:6px;margin-top:4px}
+.qb{width:24px;height:24px;border:1px solid var(--border);background:transparent;border-radius:50%;cursor:pointer;color:#fff;font-size:13px;display:flex;align-items:center;justify-content:center;transition:.2s}
+.qb:hover{background:var(--red);border-color:var(--red)}
+.ci-rm{font-size:11px;color:var(--grey);cursor:pointer;transition:.2s}
+.ci-rm:hover{color:var(--red)}
+.drawer-foot{padding:18px 20px;border-top:1px solid var(--border);background:var(--surface)}
+.total-row{display:flex;justify-content:space-between;font-size:15px;font-weight:700;margin-bottom:12px}
+.total-row span:last-child{color:var(--red);font-family:'Oswald',sans-serif;font-size:22px}
+.btn-ck{width:100%;padding:14px;background:var(--red);color:#fff;border:none;border-radius:50px;font-size:12px;font-weight:700;cursor:pointer;letter-spacing:2px;text-transform:uppercase;transition:.2s;font-family:inherit}
+.btn-ck:hover{background:#ff3a47}
+
+.m-overlay{position:fixed;inset:0;background:rgba(0,0,0,.65);z-index:300;display:none;align-items:center;justify-content:center;backdrop-filter:blur(6px);padding:20px}
+.m-overlay.open{display:flex}
+.modal{background:#0a0a14;border-radius:14px;padding:32px;width:100%;max-width:440px;position:relative;border:1px solid var(--border);animation:mIn .25s ease}
+@keyframes mIn{from{transform:scale(.96) translateY(10px);opacity:0}to{transform:none;opacity:1}}
+.mc{position:absolute;top:12px;right:12px;width:30px;height:30px;border:1px solid var(--border);background:var(--surface);border-radius:50%;cursor:pointer;color:var(--grey);font-size:13px;display:flex;align-items:center;justify-content:center;transition:.2s}
+.mc:hover{background:var(--red);color:#fff;border-color:var(--red)}
+.mt{font-family:'Oswald',sans-serif;font-size:24px;letter-spacing:2px;margin-bottom:4px;text-transform:uppercase}
+.steps{display:flex;gap:4px;margin:16px 0}
+.step{flex:1;text-align:center;padding:6px;font-size:10px;font-weight:700;border-radius:50px;background:var(--surface);color:var(--grey);letter-spacing:1px;text-transform:uppercase;border:1px solid var(--border)}
+.step.on{background:var(--red);color:#fff;border-color:var(--red)}
+.step.ok{background:rgba(46,204,113,.15);color:#2ecc71;border-color:rgba(46,204,113,.3)}
+.sm{background:var(--surface);border-radius:10px;padding:12px;margin-bottom:16px;border:1px solid var(--border)}
+.sr{display:flex;justify-content:space-between;font-size:12px;color:var(--grey);margin-bottom:2px}
+.st{display:flex;justify-content:space-between;font-size:14px;font-weight:700;margin-top:6px;padding-top:6px;border-top:1px solid var(--border)}
+.fg{margin-bottom:12px}
+.fl{display:block;font-size:10px;font-weight:700;color:var(--grey);letter-spacing:2px;text-transform:uppercase;margin-bottom:4px}
+.fi{width:100%;padding:10px 12px;border:1px solid var(--border);border-radius:6px;font-size:14px;font-family:inherit;color:#f0f0f5;background:var(--surface);outline:none;transition:.2s}
+.fi:focus{border-color:var(--red)}
+.fr{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.bm{width:100%;padding:12px;background:var(--red);color:#fff;border:none;border-radius:50px;font-size:11px;font-weight:700;cursor:pointer;letter-spacing:2px;text-transform:uppercase;margin-top:4px;transition:.2s;font-family:inherit}
+.bm:hover{background:#ff3a47}
+.bm:disabled{opacity:.5;cursor:not-allowed}
+.bb{width:100%;padding:8px;margin-top:4px;background:transparent;border:none;color:var(--grey);cursor:pointer;font-size:12px;font-family:inherit}
+#sce{padding:12px;background:var(--surface);border:1px solid var(--border);border-radius:6px;min-height:44px}
+#sce.StripeElement--focus{border-color:var(--red)}
+#scerr{color:var(--red);font-size:11px;margin-top:4px}
+.sp{display:inline-flex;gap:4px;align-items:center;height:16px}
+.sp i{width:5px;height:5px;background:currentColor;border-radius:50%;animation:sp .8s ease-in-out infinite}
+.sp i:nth-child(2){animation-delay:.15s}
+.sp i:nth-child(3){animation-delay:.3s}
+@keyframes sp{0%,80%,100%{transform:scale(.5);opacity:.4}40%{transform:scale(1);opacity:1}}
+
+#toast{position:fixed;bottom:20px;right:20px;z-index:999;display:flex;flex-direction:column;gap:6px}
+.t{display:flex;align-items:center;gap:8px;background:var(--surface);color:#fff;padding:12px 18px;border-radius:8px;font-size:13px;font-weight:600;box-shadow:0 8px 24px rgba(0,0,0,.3);animation:tIn .3s;border-left:3px solid #2ecc71}
+.t.err{border-left-color:var(--red)}
+@keyframes tIn{from{transform:translateX(100%);opacity:0}to{transform:none;opacity:1}}
+
+@media(max-width:768px){
+  nav{padding:0 16px}
+  .hero{padding:70px 16px 40px}
+  .hero-inner{grid-template-columns:1fr;text-align:center}
+  .hero p{margin:16px auto 24px}
+  .hero-img img{max-height:320px}
+  .products{padding:48px 16px}
+  .grid{grid-template-columns:1fr}
+  .drawer{width:100%;max-width:100%}
+  .modal{padding:24px 18px;margin:8px}
+  .fr{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="logo" onclick="scrollTo({top:0,behavior:'smooth'})">HECHAR<span>R</span></div>
+  <button class="cart-btn" onclick="toggleCart()">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke-width="2"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 001.99 1.61h9.72a2 2 0 001.98-1.68l1.6-8.32H6"/></svg>
+    <div class="badge" id="badge">0</div>
+  </button>
+</nav>
+
+<section class="hero">
+  <div class="hero-inner">
+    <div>
+      <h1>REFRESH<em>YOUR WORLD</em></h1>
+      <p>Bold cola flavor with a crisp, ice-cold finish. Crafted for those who live life at full speed.</p>
+      <a href="#shop" class="cta">Shop Now ↓</a>
+    </div>
+    <div class="hero-img"><img src="hecharr-cola.jpg" alt="Hecharr Cola"></div>
+  </div>
+</section>
+
+<section class="products" id="shop">
+  <h2>SHOP</h2>
+  <div class="grid" id="grid"></div>
+</section>
+
+<footer>© 2025 HECHARR · Refresh Your World</footer>
+
+<div class="overlay" id="ov" onclick="toggleCart()"></div>
+<div class="drawer" id="dr">
+  <div class="drawer-head"><h3>CART</h3><button class="xb" onclick="toggleCart()">✕</button></div>
+  <div class="drawer-body" id="cb"></div>
+  <div id="cf"></div>
+</div>
+
+<div class="m-overlay" id="cko">
+  <div class="modal"><button class="mc" onclick="closeCk()">✕</button><div id="ckc"></div></div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+const SK='pk_live_51SMpmF0sY7FDSD0V9E76gNJjk2maCQIswQNGvzgrXcBn1bt5ZWAmtmFf67bF2DQRpvTMdefNyWRJvf4h18FVLOFy00ALGqZaLa';
+const API='https://hecharr-api.vercel.app';
+const P=[
+  {id:1,name:'Hecharr Cola',desc:'Original bold cola · 500ml bottle',price:1.99,img:'hecharr-cola.jpg'},
+  {id:2,name:'Hecharr Cola 6-Pack',desc:'Six bottles of classic cola · 6×500ml',price:9.99,img:'hecharr-cola.jpg'},
+  {id:3,name:'Hecharr Cola Case',desc:'Full case of 24 bottles · Free shipping',price:34.99,img:'hecharr-cola.jpg'}
+];
+let cart=JSON.parse(localStorage.getItem('hc_cart')||'[]'),cs=1,cd={},stripe,elements,cardEl;
+const $=id=>document.getElementById(id);
+const fmt=v=>'$'+v.toFixed(2);
+const save=()=>localStorage.setItem('hc_cart',JSON.stringify(cart));
+
+function render(){$('grid').innerHTML=P.map(p=>`<div class="card"><div class="card-img"><img src="${p.img}" alt="${p.name}"></div><div class="card-body"><div class="card-name">${p.name}</div><div class="card-desc">${p.desc}</div><div class="card-foot"><div class="price">${fmt(p.price)} <sub>USD</sub></div><button class="btn-add" onclick="add(${p.id})">Add +</button></div></div></div>`).join('')}
+
+function add(id){const p=P.find(x=>x.id===id),e=cart.find(i=>i.id===id);e?e.qty++:cart.push({id,name:p.name,price:p.price,qty:1,thumb:p.img});save();upd();msg(p.name+' added ✓')}
+function rm(i){cart.splice(i,1);save();upd();rBody()}
+function qty(i,d){cart[i].qty+=d;cart[i].qty<=0?rm(i):(save(),upd(),rBody())}
+function upd(){const n=cart.reduce((s,i)=>s+i.qty,0);const b=$('badge');b.style.display=n?'flex':'none';b.textContent=n;rBody()}
+
+function rBody(){
+  const b=$('cb'),f=$('cf');
+  if(!cart.length){b.innerHTML='<div class="empty"><div style="font-size:36px;margin-bottom:6px">🥤</div><b>Empty</b><div style="font-size:12px;margin-top:4px">Add some drinks!</div></div>';f.innerHTML='';return}
+  b.innerHTML=cart.map((c,i)=>`<div class="ci"><img class="ci-thumb" src="${c.thumb}" alt="${c.name}"><div style="flex:1"><div class="ci-name">${c.name}</div><div class="ci-qty"><button class="qb" onclick="qty(${i},-1)">−</button><span style="font-weight:700">${c.qty}</span><button class="qb" onclick="qty(${i},1)">+</button></div></div><div style="text-align:right"><div class="ci-price">${fmt(c.price*c.qty)}</div><div class="ci-rm" onclick="rm(${i})">✕</div></div></div>`).join('');
+  const sub=cart.reduce((s,i)=>s+i.price*i.qty,0),sh=sub>=25?0:4.99;
+  f.innerHTML=`<div class="drawer-foot"><div style="display:flex;justify-content:space-between;font-size:12px;color:var(--grey);margin-bottom:3px"><span>Subtotal</span><span>${fmt(sub)}</span></div><div style="display:flex;justify-content:space-between;font-size:12px;color:var(--grey);margin-bottom:3px"><span>Shipping</span><span>${sh?fmt(sh):'FREE'}</span></div><div class="total-row"><span>Total</span><span>${fmt(sub+sh)}</span></div><button class="btn-ck" onclick="startCk()">Checkout →</button></div>`}
+
+function toggleCart(){$('dr').classList.toggle('open');$('ov').classList.toggle('open')}
+function tot(){const s=cart.reduce((a,i)=>a+i.price*i.qty,0),sh=s>=25?0:4.99;return{sub:s,sh,total:s+sh}}
+function startCk(){if(!cart.length)return;toggleCart();cs=1;cd={};rCk();$('cko').classList.add('open');document.body.style.overflow='hidden'}
+function closeCk(){$('cko').classList.remove('open');document.body.style.overflow=''}
+
+function rCk(){
+  const{sub,sh,total}=tot(),c=$('ckc');
+  const sm=`<div class="sm">${cart.map(i=>`<div class="sr"><span>${i.name} ×${i.qty}</span><span>${fmt(i.price*i.qty)}</span></div>`).join('')}<div class="sr"><span>Shipping</span><span>${sh?fmt(sh):'FREE'}</span></div><div class="st"><span>Total</span><span style="color:var(--red)">${fmt(total)}</span></div></div>`;
+  if(cs===1)c.innerHTML=`<div class="mt">Checkout</div><div class="steps"><div class="step on">Info</div><div class="step">Ship</div><div class="step">Pay</div></div>${sm}<div class="fr"><div class="fg"><label class="fl">First Name *</label><input class="fi" id="f1" value="${cd.first||''}"></div><div class="fg"><label class="fl">Last Name</label><input class="fi" id="f2" value="${cd.last||''}"></div></div><div class="fg"><label class="fl">Email *</label><input class="fi" id="f3" type="email" value="${cd.email||''}"></div><div class="fg"><label class="fl">Phone</label><input class="fi" id="f4" type="tel" value="${cd.phone||''}"></div><button class="bm" onclick="ck1()">Continue →</button>`;
+  else if(cs===2)c.innerHTML=`<div class="mt">Shipping</div><div class="steps"><div class="step ok">✓</div><div class="step on">Ship</div><div class="step">Pay</div></div>${sm}<div class="fg"><label class="fl">Address *</label><input class="fi" id="a1" value="${cd.addr||''}"></div><div class="fg"><label class="fl">Apt / Suite</label><input class="fi" id="a2" value="${cd.addr2||''}"></div><div class="fr"><div class="fg"><label class="fl">City *</label><input class="fi" id="a3" value="${cd.city||''}"></div><div class="fg"><label class="fl">ZIP *</label><input class="fi" id="a4" value="${cd.zip||''}"></div></div><div class="fr"><div class="fg"><label class="fl">State</label><input class="fi" id="a5" value="${cd.state||''}"></div><div class="fg"><label class="fl">Country *</label><input class="fi" id="a6" value="${cd.country||'United States'}"></div></div><button class="bm" onclick="ck2()">Continue →</button><button class="bb" onclick="cs=1;rCk()">← Back</button>`;
+  else if(cs===3){c.innerHTML=`<div class="mt">Payment</div><div class="steps"><div class="step ok">✓</div><div class="step ok">✓</div><div class="step on">Pay</div></div>${sm}<div class="fg"><label class="fl">Card Details</label><div id="sce"></div><div id="scerr"></div></div><div style="text-align:center;font-size:11px;color:var(--grey);margin:8px 0">🔒 Secure · Stripe</div><button class="bm" id="payBtn" onclick="pay()">Pay ${fmt(total)} →</button><button class="bb" onclick="cs=2;rCk()">← Back</button>`;setTimeout(mountCard,60)}
+  else if(cs===4)c.innerHTML=`<div style="text-align:center;padding:10px 0"><div style="width:56px;height:56px;background:#2ecc71;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:24px;margin:0 auto 14px">✓</div><div class="mt" style="text-align:center">Order Confirmed</div><p style="color:var(--grey);font-size:13px;margin:6px 0 16px">Your drinks are on the way!</p><div style="background:var(--surface);border-radius:10px;padding:14px;border:1px solid var(--border)"><div style="font-size:10px;color:var(--grey)">Order #</div><div style="font-weight:700;font-size:16px;color:var(--red);margin-top:2px">${cd.orderId||''}</div><div style="font-size:11px;color:var(--grey);margin-top:6px">Sent to <b>${cd.email}</b></div></div><button class="bm" style="margin-top:16px" onclick="closeCk();cart=[];save();upd()">Continue Shopping →</button></div>`}
+
+function ck1(){cd.first=$('f1').value.trim();cd.last=$('f2').value.trim();cd.email=$('f3').value.trim();cd.phone=$('f4').value.trim();if(!cd.first)return msg('First name required','err');if(!cd.email||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cd.email))return msg('Valid email required','err');cs=2;rCk()}
+function ck2(){cd.addr=$('a1').value.trim();cd.addr2=$('a2').value.trim();cd.city=$('a3').value.trim();cd.zip=$('a4').value.trim();cd.state=$('a5').value.trim();cd.country=$('a6').value.trim();if(!cd.addr||!cd.city)return msg('Address & city required','err');if(!cd.zip)return msg('ZIP required','err');cs=3;rCk()}
+
+function getStripe(){if(!stripe&&typeof Stripe!=='undefined')stripe=Stripe(SK);return stripe}
+function mountCard(){const s=getStripe();if(!s)return;elements=s.elements();cardEl=elements.create('card',{style:{base:{fontFamily:"'Barlow',sans-serif",fontSize:'15px',color:'#f0f0f5','::placeholder':{color:'#888'}},invalid:{color:'#E8222E'}},hidePostalCode:false});const el=$('sce');if(!el)return;cardEl.mount('#sce');cardEl.on('change',e=>{const er=$('scerr');if(er)er.textContent=e.error?e.error.message:''})}
+
+async function pay(){
+  if(!cardEl)return msg('Card not ready','err');
+  const{total}=tot(),btn=$('payBtn'),orig=btn.innerHTML;
+  btn.innerHTML='<div class="sp"><i></i><i></i><i></i></div>';btn.disabled=true;
+  try{
+    const r1=await fetch(API+'/create-payment-intent',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({amount:Math.round(total*100),currency:'USD',customer:{firstName:cd.first,lastName:cd.last,email:cd.email,phone:cd.phone,address:cd.addr,city:cd.city,zip:cd.zip,state:cd.state,country:cd.country},items:cart})});
+    if(!r1.ok){const t=await r1.text();let m='Backend error';try{m=JSON.parse(t).error||m}catch(e){}throw new Error(m)}
+    const{clientSecret,error:ie}=await r1.json();if(ie)throw new Error(ie);if(!clientSecret)throw new Error('No clientSecret');
+    const s=getStripe(),{paymentIntent,error}=await s.confirmCardPayment(clientSecret,{payment_method:{card:cardEl,billing_details:{name:`${cd.first} ${cd.last}`.trim(),email:cd.email,phone:cd.phone||undefined,address:{line1:cd.addr,line2:cd.addr2||undefined,city:cd.city,postal_code:cd.zip,state:cd.state,country:'US'}}}});
+    if(error)throw new Error(error.message);if(paymentIntent.status!=='succeeded')throw new Error('Status: '+paymentIntent.status);
+    const r2=await fetch(API+'/save-order',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({paymentIntentId:paymentIntent.id,customer:cd,items:cart,total,currency:'USD',authUserId:null})});
+    const d2=await r2.json();if(!d2.success)throw new Error(d2.error||'Order save failed');
+    cs=4;cd.orderId=d2.orderId;rCk();msg('Payment successful!')
+  }catch(e){console.error(e);msg(e.message||'Payment failed','err');btn.innerHTML=orig;btn.disabled=false}}
+
+function msg(m,type){const c=$('toast'),t=document.createElement('div');t.className='t '+(type||'');t.textContent=m;c.appendChild(t);setTimeout(()=>{t.style.opacity='0';t.style.transform='translateX(100%)';t.style.transition='.3s';setTimeout(()=>t.remove(),300)},2500)}
+
+render();upd();
+</script>
+</body>
+</html>
